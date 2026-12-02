@@ -1,0 +1,51 @@
+# Example GitHub Actions workflow. Copy to .github/workflows/deploy.yml in your own repo.
+# Uses OpenID Connect (no secrets stored). Create a federated credential on your app registration
+# for this repo/branch and set AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID as repo variables.
+
+name: Deploy Azure Change Dashboard
+
+on:
+  push:
+    branches: [main]
+    paths: ['advanced/**']
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  RESOURCE_GROUP: rg-change-dashboard     # change to your resource group
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Bicep build and what-if
+        run: |
+          az bicep build --file advanced/main.bicep
+          az deployment group what-if -g "$RESOURCE_GROUP" --parameters advanced/main.bicepparam
+
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production                 # add required reviewers on this environment for an approval gate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy workbook
+        run: |
+          az deployment group create -g "$RESOURCE_GROUP" \
+            --name change-dashboard-${{ github.run_number }} \
+            --parameters advanced/main.bicepparam \
+            --query properties.outputs.portalUrl.value -o tsv

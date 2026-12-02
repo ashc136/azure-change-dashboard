@@ -1,0 +1,1557 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "## Azure and Entra ID change dashboard\nWhat changed across your tenant in the selected time window: Azure resources, access (Azure RBAC, Entra ID, PIM) and platform health. All queries run live with your own permissions."
+      },
+      "name": "header"
+    },
+    {
+      "type": 9,
+      "name": "global-parameters",
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "style": "pills",
+        "queryType": 1,
+        "resourceType": "microsoft.resourcegraph/resources",
+        "parameters": [
+          {
+            "id": "p-subs",
+            "version": "KqlParameterItem/1.0",
+            "name": "Subscriptions",
+            "label": "Subscriptions",
+            "type": 6,
+            "isRequired": true,
+            "multiSelect": true,
+            "quote": "'",
+            "delimiter": ",",
+            "query": "resourcecontainers\n| where type =~ 'microsoft.resources/subscriptions'\n| project value = id, label = name, selected = true\n| order by label asc",
+            "crossComponentResources": [
+              "value::all"
+            ],
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "includeAll": true,
+              "showDefault": false
+            },
+            "value": [
+              "value::all"
+            ],
+            "queryType": 1,
+            "resourceType": "microsoft.resourcegraph/resources"
+          },
+          {
+            "id": "p-lookback",
+            "version": "KqlParameterItem/1.0",
+            "name": "Lookback",
+            "label": "Time window",
+            "type": 2,
+            "isRequired": true,
+            "jsonData": "[{\"value\": \"24h\", \"label\": \"Last 24 hours\", \"selected\": true}, {\"value\": \"48h\", \"label\": \"Last 48 hours\"}, {\"value\": \"7d\", \"label\": \"Last 7 days\"}, {\"value\": \"14d\", \"label\": \"Last 14 days (max retention)\"}]",
+            "value": "24h",
+            "typeSettings": {
+              "showDefault": false
+            }
+          },
+          {
+            "id": "p-utc",
+            "version": "KqlParameterItem/1.0",
+            "name": "UtcOffset",
+            "label": "Time zone",
+            "type": 2,
+            "isRequired": true,
+            "jsonData": "[{\"value\": \"-12h\", \"label\": \"UTC-12:00\"}, {\"value\": \"-11h\", \"label\": \"UTC-11:00\"}, {\"value\": \"-10h\", \"label\": \"UTC-10:00\"}, {\"value\": \"-9h\", \"label\": \"UTC-09:00\"}, {\"value\": \"-8h\", \"label\": \"UTC-08:00\"}, {\"value\": \"-7h\", \"label\": \"UTC-07:00\"}, {\"value\": \"-6h\", \"label\": \"UTC-06:00\"}, {\"value\": \"-5h\", \"label\": \"UTC-05:00\"}, {\"value\": \"-4h\", \"label\": \"UTC-04:00\"}, {\"value\": \"-210m\", \"label\": \"UTC-03:30\"}, {\"value\": \"-3h\", \"label\": \"UTC-03:00\"}, {\"value\": \"-2h\", \"label\": \"UTC-02:00\"}, {\"value\": \"-1h\", \"label\": \"UTC-01:00\"}, {\"value\": \"0h\", \"label\": \"UTC+00:00\"}, {\"value\": \"1h\", \"label\": \"UTC+01:00\"}, {\"value\": \"2h\", \"label\": \"UTC+02:00\"}, {\"value\": \"3h\", \"label\": \"UTC+03:00\"}, {\"value\": \"210m\", \"label\": \"UTC+03:30\"}, {\"value\": \"4h\", \"label\": \"UTC+04:00\"}, {\"value\": \"270m\", \"label\": \"UTC+04:30\"}, {\"value\": \"5h\", \"label\": \"UTC+05:00\"}, {\"value\": \"330m\", \"label\": \"UTC+05:30\"}, {\"value\": \"345m\", \"label\": \"UTC+05:45\"}, {\"value\": \"6h\", \"label\": \"UTC+06:00\"}, {\"value\": \"390m\", \"label\": \"UTC+06:30\"}, {\"value\": \"7h\", \"label\": \"UTC+07:00\"}, {\"value\": \"8h\", \"label\": \"UTC+08:00\"}, {\"value\": \"9h\", \"label\": \"UTC+09:00\"}, {\"value\": \"570m\", \"label\": \"UTC+09:30\"}, {\"value\": \"10h\", \"label\": \"UTC+10:00\"}, {\"value\": \"630m\", \"label\": \"UTC+10:30\"}, {\"value\": \"11h\", \"label\": \"UTC+11:00\"}, {\"value\": \"12h\", \"label\": \"UTC+12:00\"}, {\"value\": \"765m\", \"label\": \"UTC+12:45\"}, {\"value\": \"13h\", \"label\": \"UTC+13:00\"}, {\"value\": \"14h\", \"label\": \"UTC+14:00\"}]",
+            "value": "__UTC_OFFSET__",
+            "typeSettings": {
+              "showDefault": false
+            }
+          },
+          {
+            "id": "p-tab",
+            "version": "KqlParameterItem/1.0",
+            "name": "selectedTab",
+            "type": 1,
+            "isHiddenWhenLocked": true,
+            "value": "changes"
+          }
+        ]
+      }
+    },
+    {
+      "type": 11,
+      "name": "tabs",
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "tabs",
+        "links": [
+          {
+            "id": "tab-changes",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Resource changes",
+            "subTarget": "changes",
+            "style": "link"
+          },
+          {
+            "id": "tab-access",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Access changes",
+            "subTarget": "access",
+            "style": "link"
+          },
+          {
+            "id": "tab-health",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Health",
+            "subTarget": "health",
+            "style": "link"
+          }
+        ]
+      }
+    },
+    {
+      "type": 12,
+      "name": "group-changes",
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "Every create, update and delete on Azure resources: **who** made it, **how** (Portal, CLI, ARM/Bicep, pipeline) and **what** changed at property level. Source: Azure Resource Graph Change Analysis (changes appear within about 5 minutes, kept for 14 days).\n\n**Hide noise** removes updates that only touched provisioningState, lastModified timestamps or etag. **Production only** matches resource groups named with prd, prod or production."
+            },
+            "name": "changes-intro"
+          },
+          {
+            "type": 9,
+            "name": "changes-parameters",
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "style": "pills",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "parameters": [
+                {
+                  "id": "p-env",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "Environment",
+                  "label": "Environment",
+                  "type": 2,
+                  "isRequired": true,
+                  "jsonData": "[{\"value\": \"all\", \"label\": \"All\", \"selected\": true}, {\"value\": \"prod\", \"label\": \"Production only\"}]",
+                  "value": "all",
+                  "typeSettings": {
+                    "showDefault": false
+                  }
+                },
+                {
+                  "id": "p-ctype",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "ChangeType",
+                  "label": "Change type",
+                  "type": 2,
+                  "isRequired": true,
+                  "jsonData": "[{\"value\": \"Create\", \"label\": \"Create\", \"selected\": true}, {\"value\": \"Update\", \"label\": \"Update\", \"selected\": true}, {\"value\": \"Delete\", \"label\": \"Delete\", \"selected\": true}]",
+                  "value": [
+                    "Create",
+                    "Update",
+                    "Delete"
+                  ],
+                  "typeSettings": {
+                    "showDefault": false
+                  },
+                  "multiSelect": true,
+                  "quote": "'",
+                  "delimiter": ","
+                },
+                {
+                  "id": "p-noise",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "HideNoise",
+                  "label": "Hide noise",
+                  "type": 2,
+                  "isRequired": true,
+                  "jsonData": "[{\"value\": \"yes\", \"label\": \"Yes\", \"selected\": true}, {\"value\": \"no\", \"label\": \"No\"}]",
+                  "value": "yes",
+                  "typeSettings": {
+                    "showDefault": false
+                  }
+                },
+                {
+                  "id": "p-hidesys",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "HideSystem",
+                  "label": "Hide System",
+                  "type": 2,
+                  "isRequired": true,
+                  "jsonData": "[{\"value\": \"yes\", \"label\": \"Yes\", \"selected\": true}, {\"value\": \"no\", \"label\": \"No\"}]",
+                  "value": "yes",
+                  "typeSettings": {
+                    "showDefault": false
+                  }
+                },
+                {
+                  "id": "p-hideuns",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "HideUnspecified",
+                  "label": "Hide Unspecified",
+                  "type": 2,
+                  "isRequired": true,
+                  "jsonData": "[{\"value\": \"no\", \"label\": \"No\", \"selected\": true}, {\"value\": \"yes\", \"label\": \"Yes\"}]",
+                  "value": "no",
+                  "typeSettings": {
+                    "showDefault": false
+                  }
+                },
+                {
+                  "id": "p-excl",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "ExcludeTypes",
+                  "label": "Exclude resource types (comma separated, no spaces)",
+                  "type": 1,
+                  "value": "__EXCLUDE_TYPES__"
+                },
+                {
+                  "id": "p-prodpattern",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "ProductionPattern",
+                  "label": "Production RG pattern (regex)",
+                  "type": 1,
+                  "isHiddenWhenLocked": true,
+                  "value": "__PROD_PATTERN__"
+                }
+              ]
+            }
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resourcechanges\n| extend changeTime = todatetime(properties.changeAttributes.timestamp),\n         changeType = tostring(properties.changeType),\n         changedByRaw = tostring(properties.changeAttributes.changedBy),\n         changedByType = tostring(properties.changeAttributes.changedByType),\n         clientType = tostring(properties.changeAttributes.clientType),\n         operation = tostring(properties.changeAttributes.operation),\n         changesCount = toint(properties.changeAttributes.changesCount),\n         correlationId = tostring(properties.changeAttributes.correlationId),\n         targetResourceId = tostring(properties.targetResourceId),\n         resourceType = tolower(tostring(properties.targetResourceType)),\n         firstProp = extract(@'^\\{\"([^\"]+)\"', 1, tostring(properties.changes))\n| where changeTime > ago({Lookback})\n| where changeType in ({ChangeType})\n| extend changedBy = changedByRaw,\n         rgName = extract(@'(?i)/resourceGroups/([^/]+)', 1, targetResourceId)\n| where '{HideSystem}' == 'no' or changedByRaw !~ 'System'\n| where '{HideUnspecified}' == 'no' or changedByRaw !~ 'Unspecified'\n| where '{Environment}' == 'all' or rgName matches regex @'{ProductionPattern}'\n| where '{HideNoise}' == 'no' or not(changeType == 'Update' and (changesCount == 0 or (changesCount == 1 and firstProp in~ ('properties.provisioningState', 'properties.lastModifiedTimeUtc', 'properties.lastModifiedTime', 'properties.lastModifiedAt', 'properties.lastModified', 'etag', 'properties.etag'))))\n| where isempty('{ExcludeTypes}') or strcat(',', tolower('{ExcludeTypes}'), ',') !contains strcat(',', resourceType, ',')\n| summarize Changes = count() by changeType\n| order by changeType asc",
+              "size": 4,
+              "visualization": "tiles",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "title": "Change summary",
+              "tileSettings": {
+                "titleContent": {
+                  "columnMatch": "changeType",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Changes",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "maximumSignificantDigits": 3
+                    }
+                  }
+                },
+                "showBorder": true
+              }
+            },
+            "name": "tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resourcechanges\n| extend changeTime = todatetime(properties.changeAttributes.timestamp),\n         changeType = tostring(properties.changeType),\n         changedByRaw = tostring(properties.changeAttributes.changedBy),\n         changedByType = tostring(properties.changeAttributes.changedByType),\n         clientType = tostring(properties.changeAttributes.clientType),\n         operation = tostring(properties.changeAttributes.operation),\n         changesCount = toint(properties.changeAttributes.changesCount),\n         correlationId = tostring(properties.changeAttributes.correlationId),\n         targetResourceId = tostring(properties.targetResourceId),\n         resourceType = tolower(tostring(properties.targetResourceType)),\n         firstProp = extract(@'^\\{\"([^\"]+)\"', 1, tostring(properties.changes))\n| where changeTime > ago({Lookback})\n| where changeType in ({ChangeType})\n| extend changedBy = changedByRaw,\n         rgName = extract(@'(?i)/resourceGroups/([^/]+)', 1, targetResourceId)\n| where '{HideSystem}' == 'no' or changedByRaw !~ 'System'\n| where '{HideUnspecified}' == 'no' or changedByRaw !~ 'Unspecified'\n| where '{Environment}' == 'all' or rgName matches regex @'{ProductionPattern}'\n| where '{HideNoise}' == 'no' or not(changeType == 'Update' and (changesCount == 0 or (changesCount == 1 and firstProp in~ ('properties.provisioningState', 'properties.lastModifiedTimeUtc', 'properties.lastModifiedTime', 'properties.lastModifiedAt', 'properties.lastModified', 'etag', 'properties.etag'))))\n| where isempty('{ExcludeTypes}') or strcat(',', tolower('{ExcludeTypes}'), ',') !contains strcat(',', resourceType, ',')\n| extend hourLocal = tostring(bin(changeTime + {UtcOffset}, 1h))\n| summarize Create = countif(changeType == 'Create'), Update = countif(changeType == 'Update'), Delete = countif(changeType == 'Delete') by hourLocal\n| order by hourLocal asc\n| project Hour = strcat(substring(hourLocal, 8, 2), '/', substring(hourLocal, 5, 2), ' ', substring(hourLocal, 11, 5)), Create, Update, Delete",
+              "size": 0,
+              "visualization": "categoricalbar",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "title": "Changes per hour ({UtcOffset:label})",
+              "chartSettings": {
+                "xColumn": "Hour",
+                "yColumns": [
+                  "Create",
+                  "Update",
+                  "Delete"
+                ],
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "Create",
+                    "color": "green"
+                  },
+                  {
+                    "seriesName": "Update",
+                    "color": "blue"
+                  },
+                  {
+                    "seriesName": "Delete",
+                    "color": "redBright"
+                  }
+                ]
+              }
+            },
+            "name": "timeline",
+            "customWidth": "60"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resourcechanges\n| extend changeTime = todatetime(properties.changeAttributes.timestamp),\n         changeType = tostring(properties.changeType),\n         changedByRaw = tostring(properties.changeAttributes.changedBy),\n         changedByType = tostring(properties.changeAttributes.changedByType),\n         clientType = tostring(properties.changeAttributes.clientType),\n         operation = tostring(properties.changeAttributes.operation),\n         changesCount = toint(properties.changeAttributes.changesCount),\n         correlationId = tostring(properties.changeAttributes.correlationId),\n         targetResourceId = tostring(properties.targetResourceId),\n         resourceType = tolower(tostring(properties.targetResourceType)),\n         firstProp = extract(@'^\\{\"([^\"]+)\"', 1, tostring(properties.changes))\n| where changeTime > ago({Lookback})\n| where changeType in ({ChangeType})\n| extend changedBy = changedByRaw,\n         rgName = extract(@'(?i)/resourceGroups/([^/]+)', 1, targetResourceId)\n| where '{HideSystem}' == 'no' or changedByRaw !~ 'System'\n| where '{HideUnspecified}' == 'no' or changedByRaw !~ 'Unspecified'\n| where '{Environment}' == 'all' or rgName matches regex @'{ProductionPattern}'\n| where '{HideNoise}' == 'no' or not(changeType == 'Update' and (changesCount == 0 or (changesCount == 1 and firstProp in~ ('properties.provisioningState', 'properties.lastModifiedTimeUtc', 'properties.lastModifiedTime', 'properties.lastModifiedAt', 'properties.lastModified', 'etag', 'properties.etag'))))\n| where isempty('{ExcludeTypes}') or strcat(',', tolower('{ExcludeTypes}'), ',') !contains strcat(',', resourceType, ',')\n| summarize Changes = count() by changedBy, changedByType\n| top 10 by Changes",
+              "size": 0,
+              "visualization": "table",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "title": "Top 10 people / apps making changes",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Changes",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "blue"
+                    }
+                  }
+                ],
+                "labelSettings": [
+                  {
+                    "columnId": "changedBy",
+                    "label": "Changed by"
+                  },
+                  {
+                    "columnId": "changedByType",
+                    "label": "Identity type"
+                  }
+                ]
+              }
+            },
+            "name": "actors",
+            "customWidth": "40"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resourcechanges\n| extend changeTime = todatetime(properties.changeAttributes.timestamp),\n         changeType = tostring(properties.changeType),\n         changedByRaw = tostring(properties.changeAttributes.changedBy),\n         changedByType = tostring(properties.changeAttributes.changedByType),\n         clientType = tostring(properties.changeAttributes.clientType),\n         operation = tostring(properties.changeAttributes.operation),\n         changesCount = toint(properties.changeAttributes.changesCount),\n         correlationId = tostring(properties.changeAttributes.correlationId),\n         targetResourceId = tostring(properties.targetResourceId),\n         resourceType = tolower(tostring(properties.targetResourceType)),\n         firstProp = extract(@'^\\{\"([^\"]+)\"', 1, tostring(properties.changes))\n| where changeTime > ago({Lookback})\n| where changeType in ({ChangeType})\n| extend changedBy = changedByRaw,\n         rgName = extract(@'(?i)/resourceGroups/([^/]+)', 1, targetResourceId)\n| where '{HideSystem}' == 'no' or changedByRaw !~ 'System'\n| where '{HideUnspecified}' == 'no' or changedByRaw !~ 'Unspecified'\n| where '{Environment}' == 'all' or rgName matches regex @'{ProductionPattern}'\n| where '{HideNoise}' == 'no' or not(changeType == 'Update' and (changesCount == 0 or (changesCount == 1 and firstProp in~ ('properties.provisioningState', 'properties.lastModifiedTimeUtc', 'properties.lastModifiedTime', 'properties.lastModifiedAt', 'properties.lastModified', 'etag', 'properties.etag'))))\n| where isempty('{ExcludeTypes}') or strcat(',', tolower('{ExcludeTypes}'), ',') !contains strcat(',', resourceType, ',')\n| summarize Changes = count(), Creates = countif(changeType == 'Create'), Updates = countif(changeType == 'Update'), Deletes = countif(changeType == 'Delete'), Resources = dcount(targetResourceId) by resourceType\n| order by Changes desc",
+              "size": 0,
+              "visualization": "table",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "title": "Changes by resource type",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Changes",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "blue"
+                    }
+                  },
+                  {
+                    "columnMatch": "Deletes",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "colors",
+                      "thresholdsGrid": [
+                        {
+                          "operator": ">",
+                          "thresholdValue": "0",
+                          "representation": "redBright",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "representation": null,
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "rowLimit": 50,
+                "labelSettings": [
+                  {
+                    "columnId": "resourceType",
+                    "label": "Resource type"
+                  }
+                ]
+              }
+            },
+            "name": "by-type",
+            "customWidth": "50"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resourcechanges\n| extend changeTime = todatetime(properties.changeAttributes.timestamp),\n         changeType = tostring(properties.changeType),\n         changedByRaw = tostring(properties.changeAttributes.changedBy),\n         changedByType = tostring(properties.changeAttributes.changedByType),\n         clientType = tostring(properties.changeAttributes.clientType),\n         operation = tostring(properties.changeAttributes.operation),\n         changesCount = toint(properties.changeAttributes.changesCount),\n         correlationId = tostring(properties.changeAttributes.correlationId),\n         targetResourceId = tostring(properties.targetResourceId),\n         resourceType = tolower(tostring(properties.targetResourceType)),\n         firstProp = extract(@'^\\{\"([^\"]+)\"', 1, tostring(properties.changes))\n| where changeTime > ago({Lookback})\n| where changeType in ({ChangeType})\n| extend changedBy = changedByRaw,\n         rgName = extract(@'(?i)/resourceGroups/([^/]+)', 1, targetResourceId)\n| where '{HideSystem}' == 'no' or changedByRaw !~ 'System'\n| where '{HideUnspecified}' == 'no' or changedByRaw !~ 'Unspecified'\n| where '{Environment}' == 'all' or rgName matches regex @'{ProductionPattern}'\n| where '{HideNoise}' == 'no' or not(changeType == 'Update' and (changesCount == 0 or (changesCount == 1 and firstProp in~ ('properties.provisioningState', 'properties.lastModifiedTimeUtc', 'properties.lastModifiedTime', 'properties.lastModifiedAt', 'properties.lastModified', 'etag', 'properties.etag'))))\n| where isempty('{ExcludeTypes}') or strcat(',', tolower('{ExcludeTypes}'), ',') !contains strcat(',', resourceType, ',')\n| summarize Changes = count() by clientType\n| order by Changes desc",
+              "size": 0,
+              "visualization": "piechart",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "title": "How changes were made (client)"
+            },
+            "name": "by-client",
+            "customWidth": "50"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resourcechanges\n| extend changeTime = todatetime(properties.changeAttributes.timestamp),\n         changeType = tostring(properties.changeType),\n         changedByRaw = tostring(properties.changeAttributes.changedBy),\n         changedByType = tostring(properties.changeAttributes.changedByType),\n         clientType = tostring(properties.changeAttributes.clientType),\n         operation = tostring(properties.changeAttributes.operation),\n         changesCount = toint(properties.changeAttributes.changesCount),\n         correlationId = tostring(properties.changeAttributes.correlationId),\n         targetResourceId = tostring(properties.targetResourceId),\n         resourceType = tolower(tostring(properties.targetResourceType)),\n         firstProp = extract(@'^\\{\"([^\"]+)\"', 1, tostring(properties.changes))\n| where changeTime > ago({Lookback})\n| where changeType in ({ChangeType})\n| extend changedBy = changedByRaw,\n         rgName = extract(@'(?i)/resourceGroups/([^/]+)', 1, targetResourceId)\n| where '{HideSystem}' == 'no' or changedByRaw !~ 'System'\n| where '{HideUnspecified}' == 'no' or changedByRaw !~ 'Unspecified'\n| where '{Environment}' == 'all' or rgName matches regex @'{ProductionPattern}'\n| where '{HideNoise}' == 'no' or not(changeType == 'Update' and (changesCount == 0 or (changesCount == 1 and firstProp in~ ('properties.provisioningState', 'properties.lastModifiedTimeUtc', 'properties.lastModifiedTime', 'properties.lastModifiedAt', 'properties.lastModified', 'etag', 'properties.etag'))))\n| where isempty('{ExcludeTypes}') or strcat(',', tolower('{ExcludeTypes}'), ',') !contains strcat(',', resourceType, ',')\n| extend subId = extract(@'(?i)^/subscriptions/([^/]+)', 1, targetResourceId)\n| extend subscription = strcat('/subscriptions/', subId),\n         resourceGroupId = iff(isempty(rgName), '', strcat('/subscriptions/', subId, '/resourceGroups/', rgName))\n| project changeId = id, changeTime, changeType, resource = targetResourceId, resourceType,\n          resourceGroupId, subscription, changedBy, changedByType, clientType, operation, changesCount,\n          identityId = changedByRaw, correlationId\n| order by changeTime desc",
+              "size": 0,
+              "visualization": "table",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "title": "All changes (click a row for property details)",
+              "exportFieldName": "changeId",
+              "exportParameterName": "SelectedChange",
+              "exportDefaultValue": "none",
+              "showExportToExcel": true,
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "changeId",
+                    "formatter": 5
+                  },
+                  {
+                    "columnMatch": "correlationId",
+                    "formatter": 5
+                  },
+                  {
+                    "columnMatch": "identityId",
+                    "formatter": 5
+                  },
+                  {
+                    "columnMatch": "changeTime",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "changeType",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "colors",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Create",
+                          "representation": "green",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Delete",
+                          "representation": "redBright",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "representation": "blue",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "resource",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "resourceGroupId",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "subscription",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 2000,
+                "sortBy": [
+                  {
+                    "itemKey": "changeTime",
+                    "sortOrder": 2
+                  }
+                ],
+                "labelSettings": [
+                  {
+                    "columnId": "changeTime",
+                    "label": "When (local)"
+                  },
+                  {
+                    "columnId": "changeType",
+                    "label": "Change"
+                  },
+                  {
+                    "columnId": "resource",
+                    "label": "Resource"
+                  },
+                  {
+                    "columnId": "resourceType",
+                    "label": "Type"
+                  },
+                  {
+                    "columnId": "resourceGroupId",
+                    "label": "Resource group"
+                  },
+                  {
+                    "columnId": "subscription",
+                    "label": "Subscription"
+                  },
+                  {
+                    "columnId": "changedBy",
+                    "label": "Changed by"
+                  },
+                  {
+                    "columnId": "changedByType",
+                    "label": "Identity type"
+                  },
+                  {
+                    "columnId": "clientType",
+                    "label": "Client"
+                  },
+                  {
+                    "columnId": "operation",
+                    "label": "Operation"
+                  },
+                  {
+                    "columnId": "changesCount",
+                    "label": "# properties"
+                  },
+                  {
+                    "columnId": "identityId",
+                    "label": "Identity ID"
+                  }
+                ]
+              },
+              "sortBy": [
+                {
+                  "itemKey": "changeTime",
+                  "sortOrder": 2
+                }
+              ]
+            },
+            "name": "all-changes"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resourcechanges\n| where id == '{SelectedChange}'\n| mv-expand bagexpansion=array c = properties.changes\n| project property = tostring(c[0]),\n          propertyChangeType = tostring(c[1].propertyChangeType),\n          previousValue = tostring(c[1].previousValue),\n          newValue = tostring(c[1].newValue),\n          changeCategory = tostring(c[1].changeCategory)\n| order by property asc",
+              "size": 0,
+              "visualization": "table",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "title": "Property changes for the selected change",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "previousValue",
+                    "formatter": 1,
+                    "formatOptions": {
+                      "customColumnWidthSetting": "40ch"
+                    }
+                  },
+                  {
+                    "columnMatch": "newValue",
+                    "formatter": 1,
+                    "formatOptions": {
+                      "customColumnWidthSetting": "40ch"
+                    }
+                  }
+                ],
+                "labelSettings": [
+                  {
+                    "columnId": "property",
+                    "label": "Property"
+                  },
+                  {
+                    "columnId": "propertyChangeType",
+                    "label": "Change"
+                  },
+                  {
+                    "columnId": "previousValue",
+                    "label": "Before"
+                  },
+                  {
+                    "columnId": "newValue",
+                    "label": "After"
+                  },
+                  {
+                    "columnId": "changeCategory",
+                    "label": "Category"
+                  }
+                ]
+              }
+            },
+            "name": "property-diff",
+            "conditionalVisibility": {
+              "parameterName": "SelectedChange",
+              "comparison": "isNotEqualTo",
+              "value": "none"
+            }
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resourcechanges\n| extend changeTime = todatetime(properties.changeAttributes.timestamp),\n         changeType = tostring(properties.changeType),\n         changedByRaw = tostring(properties.changeAttributes.changedBy),\n         targetResourceId = tostring(properties.targetResourceId)\n| where changeTime > ago({Lookback})\n| where changeType in ({ChangeType})\n| where changedByRaw =~ 'Unspecified'\n| extend rgName = extract(@'(?i)/resourceGroups/([^/]+)', 1, targetResourceId)\n| where '{Environment}' == 'all' or rgName matches regex @'{ProductionPattern}'\n| summarize Changes = count(), lastChange = max(changeTime) by targetResourceId\n| project resource = targetResourceId, Changes, lastChange,\n          activityLog = strcat('https://portal.azure.com/#resource', targetResourceId, '/eventlogs')\n| order by lastChange desc",
+              "size": 0,
+              "visualization": "table",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "title": "Unspecified changes: open the Activity log to see the caller",
+              "noDataMessage": "No Unspecified changes in this window.",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "resource",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "lastChange",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "activityLog",
+                    "formatter": 7,
+                    "formatOptions": {
+                      "linkTarget": "Url",
+                      "linkLabel": "Open Activity log"
+                    }
+                  }
+                ],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "resource",
+                    "label": "Resource"
+                  },
+                  {
+                    "columnId": "lastChange",
+                    "label": "Last Unspecified change"
+                  },
+                  {
+                    "columnId": "activityLog",
+                    "label": "Who did it?"
+                  }
+                ]
+              }
+            },
+            "name": "unspecified-fallback",
+            "conditionalVisibility": {
+              "parameterName": "HideUnspecified",
+              "comparison": "isEqualTo",
+              "value": "no"
+            }
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "_Azure recorded these changes without a caller. Open the Activity log around the change time to find who or what triggered it. If nothing matches, it was the platform or a data plane deployment (for example Kudu, a slot swap or a certificate auto-renewal)._",
+              "style": "info"
+            },
+            "name": "unspecified-note",
+            "conditionalVisibility": {
+              "parameterName": "HideUnspecified",
+              "comparison": "isEqualTo",
+              "value": "no"
+            }
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resourcecontainerchanges\n| extend changeTime = todatetime(properties.changeAttributes.timestamp),\n         changeType = tostring(properties.changeType),\n         changedByRaw = tostring(properties.changeAttributes.changedBy),\n         clientType = tostring(properties.changeAttributes.clientType),\n         operation = tostring(properties.changeAttributes.operation),\n         container = tostring(properties.targetResourceId)\n| where changeTime > ago({Lookback})\n| where changeType in ({ChangeType})\n| extend changedBy = changedByRaw,\n         rgName = extract(@'(?i)/resourceGroups/([^/]+)', 1, container)\n| where '{HideSystem}' == 'no' or changedByRaw !~ 'System'\n| where '{HideUnspecified}' == 'no' or changedByRaw !~ 'Unspecified'\n| where '{Environment}' == 'all' or rgName matches regex @'{ProductionPattern}'\n| project changeTime, changeType, container, changedBy, clientType, operation\n| order by changeTime desc",
+              "size": 0,
+              "visualization": "table",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "title": "Subscription and resource group level changes (tags, RG create/delete)",
+              "noDataMessage": "No subscription or resource group changes in this window.",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "changeTime",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "changeType",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "colors",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Create",
+                          "representation": "green",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Delete",
+                          "representation": "redBright",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "representation": "blue",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "container",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  }
+                ],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "changeTime",
+                    "label": "When (local)"
+                  },
+                  {
+                    "columnId": "changeType",
+                    "label": "Change"
+                  },
+                  {
+                    "columnId": "container",
+                    "label": "Subscription / resource group"
+                  },
+                  {
+                    "columnId": "changedBy",
+                    "label": "Changed by"
+                  },
+                  {
+                    "columnId": "clientType",
+                    "label": "Client"
+                  },
+                  {
+                    "columnId": "operation",
+                    "label": "Operation"
+                  }
+                ]
+              }
+            },
+            "name": "container-changes"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "changes"
+      }
+    },
+    {
+      "type": 12,
+      "name": "group-access",
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "**Azure role assignments** come from Azure Resource Graph and include PIM activations (PIM creates a temporary assignment when someone activates). Use the **PIM activations** table to tell them apart. **Entra ID changes** and **PIM** come from Entra ID audit logs in the Log Analytics workspace selected below."
+            },
+            "name": "access-intro"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "### Azure role assignments"
+            },
+            "name": "rbac-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "authorizationresources\n| where type =~ 'microsoft.authorization/roleassignments'\n| extend createdOn = todatetime(properties.createdOn),\n         updatedOn = todatetime(properties.updatedOn),\n         createdBy = tostring(properties.createdBy),\n         principalId = tostring(properties.principalId),\n         principalType = tostring(properties.principalType),\n         scope = tostring(properties.scope),\n         roleGuid = tolower(extract(@'([^/]+)$', 1, tostring(properties.roleDefinitionId)))\n| where createdOn > ago({Lookback}) or updatedOn > ago({Lookback})\n| join kind=leftouter (\n    authorizationresources\n    | where type =~ 'microsoft.authorization/roledefinitions'\n    | extend roleGuid = tolower(name), roleName = tostring(properties.roleName)\n    | distinct roleGuid, roleName\n  ) on roleGuid\n| project createdOn, roleName = iff(isempty(roleName), roleGuid, roleName), principalType, principalId, scope, createdBy, updatedOn\n| order by createdOn desc",
+              "size": 0,
+              "visualization": "table",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "title": "Azure role assignments created or updated (includes PIM activations)",
+              "noDataMessage": "No Azure role assignments created in this window.",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "createdOn",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "updatedOn",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "scope",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "roleName",
+                    "formatter": 1
+                  }
+                ],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "createdOn",
+                    "label": "Created (local)"
+                  },
+                  {
+                    "columnId": "roleName",
+                    "label": "Role"
+                  },
+                  {
+                    "columnId": "principalType",
+                    "label": "Principal type"
+                  },
+                  {
+                    "columnId": "principalId",
+                    "label": "Principal object ID"
+                  },
+                  {
+                    "columnId": "scope",
+                    "label": "Scope"
+                  },
+                  {
+                    "columnId": "createdBy",
+                    "label": "Created by (object ID)"
+                  },
+                  {
+                    "columnId": "updatedOn",
+                    "label": "Updated (local)"
+                  }
+                ]
+              }
+            },
+            "name": "rbac"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "---"
+            },
+            "name": "ws-header"
+          },
+          {
+            "type": 9,
+            "name": "workspace-parameters",
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "style": "pills",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "parameters": [
+                {
+                  "id": "p-ws",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "Workspace",
+                  "label": "Log Analytics workspace with Entra ID AuditLogs",
+                  "type": 5,
+                  "isRequired": false,
+                  "multiSelect": false,
+                  "query": "resources\n| where type =~ 'microsoft.operationalinsights/workspaces'\n| project value = id, label = name\n| order by label asc",
+                  "crossComponentResources": [
+                    "{Subscriptions}"
+                  ],
+                  "queryType": 1,
+                  "resourceType": "microsoft.resourcegraph/resources",
+                  "typeSettings": {
+                    "showDefault": false
+                  },
+                  "value": "__WORKSPACE__"
+                }
+              ]
+            }
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "_Select a **Log Analytics workspace** that receives Microsoft Entra ID **AuditLogs** (diagnostic settings or the Microsoft Sentinel Entra ID connector) to see Entra ID changes and PIM activations._",
+              "style": "info"
+            },
+            "name": "no-workspace",
+            "conditionalVisibility": {
+              "parameterName": "Workspace",
+              "comparison": "isEqualTo",
+              "value": ""
+            }
+          },
+          {
+            "type": 12,
+            "name": "group-entra",
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "---\n### PIM activations"
+                  },
+                  "name": "pim-header"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "AuditLogs\n| where TimeGenerated > ago({Lookback})\n| where LoggedByService =~ 'PIM'\n| where OperationName has 'activation' or OperationName has 'activate'\n| extend Who = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName), 'Unknown')\n| mv-apply t = TargetResources on (\n    summarize Role = take_anyif(tostring(t.displayName), tostring(t.type) =~ 'Role'),\n              Scope = take_anyif(tostring(t.displayName), tostring(t.type) !in~ ('Role', 'User', 'Group', 'Request', 'Other', ''))\n  )\n| project TimeGenerated, Who, Role, Scope, OperationName, Result, Justification = ResultReason\n| order by TimeGenerated desc",
+                    "size": 0,
+                    "visualization": "table",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "crossComponentResources": [
+                      "{Workspace}"
+                    ],
+                    "timeContext": {
+                      "durationMs": 1209600000
+                    },
+                    "title": "PIM activations (Entra roles and Azure resource roles)",
+                    "noDataMessage": "No PIM activations in this window.",
+                    "gridSettings": {
+                      "formatters": [
+                        {
+                          "columnMatch": "TimeGenerated",
+                          "formatter": 6
+                        },
+                        {
+                          "columnMatch": "Result",
+                          "formatter": 18,
+                          "formatOptions": {
+                            "thresholdsOptions": "colors",
+                            "thresholdsGrid": [
+                              {
+                                "operator": "==",
+                                "thresholdValue": "success",
+                                "representation": "green",
+                                "text": "{0}{1}"
+                              },
+                              {
+                                "operator": "Default",
+                                "representation": "redBright",
+                                "text": "{0}{1}"
+                              }
+                            ]
+                          }
+                        }
+                      ],
+                      "filter": true,
+                      "labelSettings": [
+                        {
+                          "columnId": "TimeGenerated",
+                          "label": "When (local)"
+                        },
+                        {
+                          "columnId": "OperationName",
+                          "label": "Operation"
+                        }
+                      ]
+                    }
+                  },
+                  "name": "pim"
+                },
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "---\n### Entra ID changes\n_Source: AuditLogs in the selected Log Analytics workspace. **Hide Entra noise** removes token refresh timestamps, Entra Connect sync accounts, Microsoft background services, password reset and MFA registration events._"
+                  },
+                  "name": "entra-header"
+                },
+                {
+                  "type": 9,
+                  "name": "entra-parameters",
+                  "content": {
+                    "version": "KqlParameterItem/1.0",
+                    "style": "pills",
+                    "queryType": 1,
+                    "resourceType": "microsoft.resourcegraph/resources",
+                    "parameters": [
+                      {
+                        "id": "p-entranoise",
+                        "version": "KqlParameterItem/1.0",
+                        "name": "EntraHideNoise",
+                        "label": "Hide Entra noise",
+                        "type": 2,
+                        "isRequired": true,
+                        "jsonData": "[{\"value\": \"yes\", \"label\": \"Yes\", \"selected\": true}, {\"value\": \"no\", \"label\": \"No\", \"selected\": false}]",
+                        "value": "yes",
+                        "typeSettings": {
+                          "showDefault": false
+                        }
+                      },
+                      {
+                        "id": "p-entraarea",
+                        "version": "KqlParameterItem/1.0",
+                        "name": "EntraArea",
+                        "type": 1,
+                        "isHiddenWhenLocked": true,
+                        "value": "All"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "AuditLogs\n| where TimeGenerated > ago({Lookback})\n| extend Initiator = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName), tostring(InitiatedBy.app.servicePrincipalName), 'Unknown'),\n         Target = tostring(TargetResources[0].displayName),\n         TargetType = tostring(TargetResources[0].type)\n| where '{EntraHideNoise}' == 'no' or not(\n      OperationName in~ ('Update StsRefreshTokenValidFrom Timestamp')\n      or Initiator startswith 'Sync_'\n      or Initiator in~ ('Microsoft Substrate Management', 'Microsoft Online Services')\n      or LoggedByService in~ ('Self-service Password Management', 'Authentication Methods'))\n| extend Area = case(\n      LoggedByService =~ 'PIM', 'PIM',\n      OperationName has 'conditional access' or OperationName has 'named location', 'Conditional Access',\n      Category =~ 'ApplicationManagement', 'Apps and service principals',\n      Category =~ 'RoleManagement', 'Directory roles',\n      Category in~ ('UserManagement', 'GroupManagement'), 'Users and groups',\n      Category =~ 'Policy', 'Policies',\n      Category =~ 'Device', 'Devices',\n      'Other')\n| summarize Changes = count() by Area\n| order by Changes desc",
+                    "size": 4,
+                    "visualization": "tiles",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "crossComponentResources": [
+                      "{Workspace}"
+                    ],
+                    "timeContext": {
+                      "durationMs": 1209600000
+                    },
+                    "title": "Entra ID changes by area (click a tile to filter)",
+                    "exportFieldName": "Area",
+                    "exportParameterName": "EntraArea",
+                    "exportDefaultValue": "All",
+                    "tileSettings": {
+                      "titleContent": {
+                        "columnMatch": "Area",
+                        "formatter": 1
+                      },
+                      "leftContent": {
+                        "columnMatch": "Changes",
+                        "formatter": 12,
+                        "formatOptions": {
+                          "palette": "auto"
+                        },
+                        "numberFormat": {
+                          "unit": 17,
+                          "options": {
+                            "maximumSignificantDigits": 3
+                          }
+                        }
+                      },
+                      "showBorder": true
+                    }
+                  },
+                  "name": "entra-tiles"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "AuditLogs\n| where TimeGenerated > ago({Lookback})\n| extend Initiator = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName), tostring(InitiatedBy.app.servicePrincipalName), 'Unknown'),\n         Target = tostring(TargetResources[0].displayName),\n         TargetType = tostring(TargetResources[0].type)\n| where '{EntraHideNoise}' == 'no' or not(\n      OperationName in~ ('Update StsRefreshTokenValidFrom Timestamp')\n      or Initiator startswith 'Sync_'\n      or Initiator in~ ('Microsoft Substrate Management', 'Microsoft Online Services')\n      or LoggedByService in~ ('Self-service Password Management', 'Authentication Methods'))\n| extend Area = case(\n      LoggedByService =~ 'PIM', 'PIM',\n      OperationName has 'conditional access' or OperationName has 'named location', 'Conditional Access',\n      Category =~ 'ApplicationManagement', 'Apps and service principals',\n      Category =~ 'RoleManagement', 'Directory roles',\n      Category in~ ('UserManagement', 'GroupManagement'), 'Users and groups',\n      Category =~ 'Policy', 'Policies',\n      Category =~ 'Device', 'Devices',\n      'Other')\n| where '{EntraArea}' == 'All' or Area == '{EntraArea}'\n| project TimeGenerated, Area, OperationName, Initiator, Target, TargetType, Result, Category, LoggedByService, Id\n| order by TimeGenerated desc",
+                    "size": 0,
+                    "visualization": "table",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "crossComponentResources": [
+                      "{Workspace}"
+                    ],
+                    "timeContext": {
+                      "durationMs": 1209600000
+                    },
+                    "title": "Entra ID changes: {EntraArea} (click a row for before and after)",
+                    "exportFieldName": "Id",
+                    "exportParameterName": "SelectedEntraChange",
+                    "exportDefaultValue": "none",
+                    "showExportToExcel": true,
+                    "noDataMessage": "No Entra ID changes in this window.",
+                    "gridSettings": {
+                      "formatters": [
+                        {
+                          "columnMatch": "TimeGenerated",
+                          "formatter": 6
+                        },
+                        {
+                          "columnMatch": "Id",
+                          "formatter": 5
+                        },
+                        {
+                          "columnMatch": "Result",
+                          "formatter": 18,
+                          "formatOptions": {
+                            "thresholdsOptions": "colors",
+                            "thresholdsGrid": [
+                              {
+                                "operator": "==",
+                                "thresholdValue": "success",
+                                "representation": "green",
+                                "text": "{0}{1}"
+                              },
+                              {
+                                "operator": "Default",
+                                "representation": "redBright",
+                                "text": "{0}{1}"
+                              }
+                            ]
+                          }
+                        }
+                      ],
+                      "filter": true,
+                      "rowLimit": 2000,
+                      "labelSettings": [
+                        {
+                          "columnId": "TimeGenerated",
+                          "label": "When (local)"
+                        },
+                        {
+                          "columnId": "OperationName",
+                          "label": "Operation"
+                        },
+                        {
+                          "columnId": "TargetType",
+                          "label": "Target type"
+                        },
+                        {
+                          "columnId": "LoggedByService",
+                          "label": "Service"
+                        }
+                      ]
+                    }
+                  },
+                  "name": "entra-all"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "AuditLogs\n| where TimeGenerated > ago(14d)\n| where Id == '{SelectedEntraChange}'\n| mv-expand t = TargetResources\n| mv-expand p = t.modifiedProperties\n| project Target = tostring(t.displayName), Property = tostring(p.displayName),\n          OldValue = tostring(p.oldValue), NewValue = tostring(p.newValue)\n| where isnotempty(Property)",
+                    "size": 0,
+                    "visualization": "table",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "crossComponentResources": [
+                      "{Workspace}"
+                    ],
+                    "timeContext": {
+                      "durationMs": 1209600000
+                    },
+                    "title": "Before and after for the selected Entra change",
+                    "noDataMessage": "This event has no property level details.",
+                    "gridSettings": {
+                      "formatters": [
+                        {
+                          "columnMatch": "OldValue",
+                          "formatter": 1,
+                          "formatOptions": {
+                            "customColumnWidthSetting": "45ch"
+                          }
+                        },
+                        {
+                          "columnMatch": "NewValue",
+                          "formatter": 1,
+                          "formatOptions": {
+                            "customColumnWidthSetting": "45ch"
+                          }
+                        }
+                      ],
+                      "labelSettings": [
+                        {
+                          "columnId": "OldValue",
+                          "label": "Before"
+                        },
+                        {
+                          "columnId": "NewValue",
+                          "label": "After"
+                        }
+                      ]
+                    }
+                  },
+                  "name": "entra-diff",
+                  "conditionalVisibility": {
+                    "parameterName": "SelectedEntraChange",
+                    "comparison": "isNotEqualTo",
+                    "value": "none"
+                  }
+                }
+              ]
+            },
+            "conditionalVisibility": {
+              "parameterName": "Workspace",
+              "comparison": "isNotEqualTo",
+              "value": ""
+            }
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "access"
+      }
+    },
+    {
+      "type": 12,
+      "name": "group-health",
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "**Service Health**: active Azure outages, planned maintenance, advisories and security notices affecting your subscriptions. **Resource Health**: availability changes in the time window and resources not currently Available. Resource Health in Resource Graph covers virtual machines only."
+            },
+            "name": "health-intro"
+          },
+          {
+            "type": 9,
+            "name": "health-parameters",
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "style": "pills",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "parameters": [
+                {
+                  "id": "p-retire",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "IncludeRetirements",
+                  "label": "Include retirement notices",
+                  "type": 2,
+                  "isRequired": true,
+                  "jsonData": "[{\"value\": \"yes\", \"label\": \"Yes\", \"selected\": false}, {\"value\": \"no\", \"label\": \"No\", \"selected\": true}]",
+                  "value": "no",
+                  "typeSettings": {
+                    "showDefault": false
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "### Service Health"
+            },
+            "name": "sh-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "servicehealthresources\n| where type =~ 'microsoft.resourcehealth/events'\n| extend eventType = tostring(properties.EventType), status = tostring(properties.Status),\n         title = tostring(properties.Title), trackingId = tostring(properties.TrackingId),\n         level = tostring(properties.EventLevel), lastUpdate = tostring(properties.LastUpdateTime),\n         eventSubType = tostring(properties.EventSubType)\n| where status =~ 'Active'\n| where '{IncludeRetirements}' == 'yes' or eventSubType !~ 'Retirement'\n| summarize Events = dcount(trackingId) by eventType\n| extend Url = iff(eventType =~ 'ServiceIssue', 'https://portal.azure.com/#view/Microsoft_Azure_Health/AzureHealthBrowseBlade/~/serviceIssues', iff(eventType =~ 'PlannedMaintenance', 'https://portal.azure.com/#view/Microsoft_Azure_Health/AzureHealthBrowseBlade/~/plannedMaintenance', iff(eventType =~ 'SecurityAdvisory', 'https://portal.azure.com/#view/Microsoft_Azure_Health/AzureHealthBrowseBlade/~/securityAdvisories', 'https://portal.azure.com/#view/Microsoft_Azure_Health/AzureHealthBrowseBlade/~/healthAdvisories')))\n| order by eventType asc",
+              "size": 4,
+              "visualization": "tiles",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "title": "Active Service Health events",
+              "noDataMessage": "No active Service Health events.",
+              "tileSettings": {
+                "titleContent": {
+                  "columnMatch": "eventType",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Events",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "maximumSignificantDigits": 3
+                    }
+                  }
+                },
+                "showBorder": true
+              }
+            },
+            "name": "sh-tiles"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "**Open in Service Health:** [Service issues](https://portal.azure.com/#view/Microsoft_Azure_Health/AzureHealthBrowseBlade/~/serviceIssues) | [Planned maintenance](https://portal.azure.com/#view/Microsoft_Azure_Health/AzureHealthBrowseBlade/~/plannedMaintenance) | [Health advisories](https://portal.azure.com/#view/Microsoft_Azure_Health/AzureHealthBrowseBlade/~/healthAdvisories) | [Security advisories](https://portal.azure.com/#view/Microsoft_Azure_Health/AzureHealthBrowseBlade/~/securityAdvisories) | [Health history](https://portal.azure.com/#view/Microsoft_Azure_Health/AzureHealthBrowseBlade/~/healthHistory)"
+            },
+            "name": "sh-links"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "---\n### Resource Health"
+            },
+            "name": "rh-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "healthresourcechanges\n| extend changeTime = todatetime(properties.changeAttributes.timestamp),\n         targetId = tostring(properties.targetResourceId),\n         previousState = tostring(properties.changes['properties.availabilityState'].previousValue),\n         newState = tostring(properties.changes['properties.availabilityState'].newValue)\n| where changeTime > ago({Lookback})\n| where isnotempty(newState)\n| extend resource = extract(@'(?i)^(.*?)/providers/microsoft\\.resourcehealth/', 1, targetId)\n| extend resource = iff(isempty(resource), targetId, resource)\n| project changeTime, resource, previousState, newState\n| order by changeTime desc",
+              "size": 0,
+              "visualization": "table",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "title": "Resource Health changes in the time window",
+              "noDataMessage": "No availability changes in this window.",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "changeTime",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "resource",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "previousState",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "colors",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Available",
+                          "representation": "green",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Unavailable",
+                          "representation": "redBright",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Degraded",
+                          "representation": "orange",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "representation": "gray",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "newState",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "colors",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Available",
+                          "representation": "green",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Unavailable",
+                          "representation": "redBright",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Degraded",
+                          "representation": "orange",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "representation": "gray",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "changeTime",
+                    "label": "When (local)"
+                  },
+                  {
+                    "columnId": "resource",
+                    "label": "Resource"
+                  },
+                  {
+                    "columnId": "previousState",
+                    "label": "From"
+                  },
+                  {
+                    "columnId": "newState",
+                    "label": "To"
+                  }
+                ]
+              }
+            },
+            "name": "rh-changes",
+            "customWidth": "55"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "healthresources\n| where type =~ 'microsoft.resourcehealth/availabilitystatuses'\n| extend state = tostring(properties.availabilityState),\n         resource = tolower(tostring(properties.targetResourceId)),\n         reason = tostring(properties.reasonType),\n         since = todatetime(properties.occurredTime)\n| where state !~ 'Available'\n| project resource, state, reason, since\n| order by since desc",
+              "size": 0,
+              "visualization": "table",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "title": "Resources not currently Available",
+              "noDataMessage": "All monitored resources are Available.",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "resource",
+                    "formatter": 13,
+                    "formatOptions": {
+                      "linkTarget": "Resource",
+                      "showIcon": true
+                    }
+                  },
+                  {
+                    "columnMatch": "state",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "colors",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Available",
+                          "representation": "green",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Unavailable",
+                          "representation": "redBright",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Degraded",
+                          "representation": "orange",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "representation": "gray",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "since",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "resource",
+                    "label": "Resource"
+                  },
+                  {
+                    "columnId": "state",
+                    "label": "State"
+                  },
+                  {
+                    "columnId": "reason",
+                    "label": "Reason"
+                  },
+                  {
+                    "columnId": "since",
+                    "label": "Since (local)"
+                  }
+                ]
+              }
+            },
+            "name": "rh-now",
+            "customWidth": "45"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "health"
+      }
+    }
+  ],
+  "fallbackResourceIds": [
+    "Azure Monitor"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

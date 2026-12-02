@@ -1,0 +1,74 @@
+# Example Azure DevOps pipeline: Validate, approval gate, Deploy, Smoke test.
+# Set serviceConnection and resourceGroup, and add an approval check on the environment.
+
+trigger:
+  branches:
+    include: [main]
+  paths:
+    include: ['advanced/*']
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  serviceConnection: 'sc-your-service-connection'
+  resourceGroup: 'rg-change-dashboard'
+  paramFile: 'advanced/main.bicepparam'
+
+stages:
+  - stage: Validate
+    jobs:
+      - job: Validate
+        steps:
+          - task: AzureCLI@2
+            displayName: Bicep build and what-if
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -e
+                az bicep build --file advanced/main.bicep
+                az deployment group what-if -g $(resourceGroup) --parameters $(paramFile)
+
+  - stage: Deploy
+    dependsOn: Validate
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: DeployWorkbook
+        environment: change-dashboard-prd
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - task: AzureCLI@2
+                  displayName: Deploy workbook
+                  inputs:
+                    azureSubscription: $(serviceConnection)
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      az deployment group create -g $(resourceGroup) \
+                        --name change-dashboard-$(Build.BuildId) \
+                        --parameters $(paramFile)
+
+  - stage: SmokeTest
+    dependsOn: Deploy
+    jobs:
+      - job: Smoke
+        steps:
+          - task: AzureCLI@2
+            displayName: Check workbook exists and has all tabs
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -e
+                id=$(az deployment group show -g $(resourceGroup) -n change-dashboard-$(Build.BuildId) --query properties.outputs.workbookId.value -o tsv)
+                data=$(az rest --method get --url "https://management.azure.com${id}?api-version=2023-06-01&canFetchContent=true" --query properties.serializedData -o tsv)
+                for marker in 'Resource changes' 'Access changes' 'Service Health'; do
+                  echo "$data" | grep -q "$marker" || { echo "Missing: $marker"; exit 1; }
+                done
+                echo "Smoke test passed: $id"
