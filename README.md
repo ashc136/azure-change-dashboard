@@ -44,12 +44,17 @@ Filters: subscriptions, time window (24 hours to 14 days), Production only, chan
 
 ## Screenshots
 
-<!--
-Add screenshots from a lab or demo subscription, then uncomment:
+**Resource changes:** summary tiles, hourly chart, top changers, by resource type and by client
+
 ![Resource changes](docs/images/screenshot-resource-changes.png)
-![Access changes](docs/images/screenshot-access-changes.png)
+
+**All changes:** every create, update and delete. Click a row for property level before and after values
+
+![All changes](docs/images/screenshot-all-changes.png)
+
+**Health:** Service Health events with links, and Resource Health
+
 ![Health](docs/images/screenshot-health.png)
--->
 
 ## Quick start
 
